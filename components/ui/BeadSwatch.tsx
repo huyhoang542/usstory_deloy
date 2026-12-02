@@ -11,9 +11,10 @@ interface BeadSwatchProps {
   color?: string;
   className?: string;
   style?: CSSProperties;
+  title?: string;
   showModelFallback?: boolean;
 }
-export default function BeadSwatch({ beadId, model, thumbnail: explicitThumbnail, color, className = "", style, showModelFallback = false }: BeadSwatchProps) {
+export default function BeadSwatch({ beadId, model, thumbnail: explicitThumbnail, color, className = "", style, title, showModelFallback = false }: BeadSwatchProps) {
   const bundledThumbnail = getBeadVisual(beadId)?.thumbnail;
   const modelThumbnail = explicitThumbnail ?? model?.thumbnail;
   const thumbnails = explicitThumbnail || model?.thumbnailSource === "photo"
@@ -25,9 +26,9 @@ export default function BeadSwatch({ beadId, model, thumbnail: explicitThumbnail
 
   if (thumbnail) return (
     // eslint-disable-next-line @next/next/no-img-element -- small thumbnail generated from this model
-    <img src={thumbnail} alt="" loading="lazy" className={className + " object-contain bg-white"} style={style}
+    <img src={thumbnail} alt="" title={title} loading="lazy" className={className + " object-contain bg-white"} style={style}
       onError={() => setFailedThumbnails((failed) => failed.includes(thumbnail) ? failed : [...failed, thumbnail])} />
   );
   if (showModelFallback && model?.url) return <BeadModelThumbnail model={model} className={className} style={style} color={color ?? "#ccc"} />;
-  return <span className={"block " + className} style={{ backgroundColor: color ?? "#ccc", ...style }} />;
+  return <span title={title} className={"block " + className} style={{ backgroundColor: color ?? "#ccc", ...style }} />;
 }

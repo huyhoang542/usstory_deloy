@@ -18,6 +18,7 @@ import {
 } from '@/lib/admin/types/order';
 import { formatCurrency, formatDateTime } from '@/lib/admin/utils/formatters';
 import { useToastStore } from '@/stores/admin/toast.store';
+import BeadSwatch from '@/components/ui/BeadSwatch';
 
 const ORDER_STATUS_VARIANT: Record<string, 'success' | 'warning' | 'error' | 'info' | 'neutral' | 'brand'> = {
   new: 'info',
@@ -215,9 +216,13 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
               ))}
               {beadSummary.map(({ beadId, bead, count }) => (
                 <div key={beadId} className="flex items-center gap-3 p-3 rounded-lg border border-gray-100">
-                  <div
+                  <BeadSwatch
+                    beadId={bead?.id ?? beadId}
+                    model={bead?.model}
+                    thumbnail={bead?.thumbnail}
+                    color={bead?.color}
                     className="w-8 h-8 rounded-full border-2 border-white shadow-sm shrink-0"
-                    style={{ backgroundColor: bead?.color || '#ccc' }}
+                    style={{ boxShadow: bead?.emissive ? `0 0 8px ${bead.emissive}80` : undefined }}
                     title={bead?.name || beadId}
                   />
                   <div className="flex-1 min-w-0">
@@ -241,10 +246,14 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   if (!slot.beadTypeId) return null;
                   const bead = beadMap[slot.beadTypeId];
                   return (
-                    <div
+                    <BeadSwatch
                       key={slot.index ?? slot.position}
+                      beadId={bead?.id ?? slot.beadTypeId}
+                      model={bead?.model}
+                      thumbnail={bead?.thumbnail}
+                      color={bead?.color}
                       className="w-7 h-7 rounded-full border-2 border-white shadow-sm"
-                      style={{ backgroundColor: bead?.color || '#ccc' }}
+                      style={{ boxShadow: bead?.emissive ? `0 0 8px ${bead.emissive}80` : undefined }}
                       title={`Vị trí ${(slot.index ?? slot.position ?? 0) + 1}: ${bead?.name || slot.beadTypeId}`}
                     />
                   );

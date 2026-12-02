@@ -3,7 +3,7 @@ import { BeadType, CustomerInfo, PaymentMethod, PaymentStatus } from '@/lib/stor
 
 export type OrderStatus = 'new' | 'confirmed' | 'processing' | 'shipping' | 'completed' | 'cancelled';
 export type AdminOrderType = 'catalog_product' | 'custom_design';
-export type OrderBeadSnapshot = BeadType & { diameter: number };
+export type OrderBeadSnapshot = BeadType & { diameter: number; thumbnail?: string };
 
 export interface AdminOrder {
   id: string;
