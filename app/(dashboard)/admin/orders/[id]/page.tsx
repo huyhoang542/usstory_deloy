@@ -129,6 +129,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   for (const [beadId, count] of Object.entries(beadCounts)) {
     beadSummary.push({ beadId, bead: beadMap[beadId], count });
   }
+  const beadNumberById = new Map(beadSummary.map(({ beadId }, index) => [beadId, index + 1]));
 
   return (
     <div className="space-y-6">
@@ -214,8 +215,9 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
                   <span className="text-right text-sm text-gray-600">{formatCurrency(item.lineTotal)}<span className="mt-1 block text-xs">Giá vốn: {item.unitCost === null ? 'Chưa nhập' : formatCurrency(item.unitCost * item.quantity)}</span></span>
                 </div>
               ))}
-              {beadSummary.map(({ beadId, bead, count }) => (
+              {beadSummary.map(({ beadId, bead, count }, beadIndex) => (
                 <div key={beadId} className="flex items-center gap-3 p-3 rounded-lg border border-gray-100">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-pink-600 text-xs font-bold text-white" aria-label={`Loại hạt ${beadIndex + 1}`}>{beadIndex + 1}</span>
                   <BeadSwatch
                     beadId={bead?.id ?? beadId}
                     model={bead?.model}
@@ -240,22 +242,31 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 
             {/* Visual bead layout */}
             {order.orderType === 'custom_design' && <div className="mt-4 p-4 rounded-lg bg-gray-50">
-              <p className="text-xs text-gray-500 mb-2">Thứ tự hạt trên vòng</p>
-              <div className="flex flex-wrap gap-1.5">
-              {(order.braceletConfig.slots ?? []).map((slot) => {
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <p className="text-xs font-semibold text-gray-700">Thứ tự hạt trên vòng</p>
+                <p className="text-[11px] text-gray-500">Số hồng khớp với loại hạt trong danh sách phía trên</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+              {(order.braceletConfig.slots ?? []).map((slot, slotIndex) => {
                   if (!slot.beadTypeId) return null;
                   const bead = beadMap[slot.beadTypeId];
+                  const slotNumber = (slot.index ?? slot.position ?? slotIndex) + 1;
+                  const beadNumber = beadNumberById.get(slot.beadTypeId);
                   return (
-                    <BeadSwatch
-                      key={slot.index ?? slot.position}
-                      beadId={bead?.id ?? slot.beadTypeId}
-                      model={bead?.model}
-                      thumbnail={bead?.thumbnail}
-                      color={bead?.color}
-                      className="w-7 h-7 rounded-full border-2 border-white shadow-sm"
-                      style={{ boxShadow: bead?.emissive ? `0 0 8px ${bead.emissive}80` : undefined }}
-                      title={`Vị trí ${(slot.index ?? slot.position ?? 0) + 1}: ${bead?.name || slot.beadTypeId}`}
-                    />
+                    <div key={slot.index ?? slot.position ?? slotIndex} className="flex w-[4.5rem] shrink-0 flex-col items-center gap-1 rounded-lg border border-gray-200 bg-white px-1.5 py-2 shadow-sm" title={`Vị trí ${slotNumber}${beadNumber ? ` · Loại hạt ${beadNumber}` : ''}: ${bead?.name || slot.beadTypeId}`}>
+                      <span className="relative inline-flex">
+                        <BeadSwatch
+                          beadId={bead?.id ?? slot.beadTypeId}
+                          model={bead?.model}
+                          thumbnail={bead?.thumbnail}
+                          color={bead?.color}
+                          className="h-10 w-10 rounded-full border border-gray-200 shadow-sm"
+                          style={{ boxShadow: bead?.emissive ? `0 0 8px ${bead.emissive}80` : undefined }}
+                        />
+                        {beadNumber !== undefined && <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full border border-white bg-pink-600 text-[9px] font-bold leading-none text-white">{beadNumber}</span>}
+                      </span>
+                      <span className="text-[10px] font-semibold tabular-nums text-gray-600">Vị trí {slotNumber}</span>
+                    </div>
                   );
                 })}
               </div>
