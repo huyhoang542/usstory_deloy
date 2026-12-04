@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   Save,
   Store,
@@ -17,7 +18,6 @@ export default function SettingsPage() {
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [passwordSaving, setPasswordSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const { addToast } = useToastStore();
@@ -121,43 +121,9 @@ export default function SettingsPage() {
     }
   };
 
-  const handlePasswordChange = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const values = new FormData(form);
-    const currentPassword = String(values.get('currentPassword') ?? '');
-    const newPassword = String(values.get('newPassword') ?? '');
-    const confirmPassword = String(values.get('confirmPassword') ?? '');
-    if (newPassword.length < 8) {
-      addToast('error', 'Mật khẩu mới phải có ít nhất 8 ký tự');
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      addToast('error', 'Mật khẩu xác nhận không khớp');
-      return;
-    }
-
-    setPasswordSaving(true);
-    try {
-      const response = await fetch('/api/admin/account/password', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
-      const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.message || 'Không thể đổi mật khẩu');
-      form.reset();
-      addToast('success', 'Đã đổi mật khẩu admin thành công');
-    } catch (err) {
-      addToast('error', err instanceof Error ? err.message : 'Không thể đổi mật khẩu');
-    } finally {
-      setPasswordSaving(false);
-    }
-  };
-
   if (loading) {
     return (
-      <div className="space-y-6 max-w-4xl">
+      <div className="w-full max-w-none space-y-6">
         <div className="h-8 w-48 bg-stone-200 animate-pulse rounded" />
         <div className="bg-white border border-stone-200 rounded-xl p-6 space-y-4 animate-pulse">
           <div className="h-6 w-32 bg-stone-200 rounded" />
@@ -169,9 +135,9 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="w-full max-w-none space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
         <div>
           <h1 className="text-2xl font-bold text-stone-900 tracking-tight">
             Cài đặt hệ thống
@@ -180,21 +146,10 @@ export default function SettingsPage() {
             Quản lý thông tin cửa hàng, ngưỡng cảnh báo tồn kho và cấu hình vận hành
           </p>
         </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-pink-600 rounded-lg hover:bg-pink-700 transition-colors disabled:opacity-50 shadow-xs"
-          >
-            <Save className="w-3.5 h-3.5" />
-            {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
-          </button>
-        </div>
       </div>
 
-      <form onSubmit={handleSave} className="space-y-6">
+      <div className="space-y-6">
+      <form id="settings-form" onSubmit={handleSave} className="min-w-0 space-y-6">
         {/* Section 1: Store Information */}
         <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-xs">
           <div className="flex items-center gap-2.5 pb-4 mb-4 border-b border-stone-100">
@@ -299,35 +254,26 @@ export default function SettingsPage() {
 
       </form>
 
-      <section className="bg-white border border-stone-200 rounded-xl p-6 shadow-xs">
-        <div className="flex items-center gap-2.5 pb-4 mb-4 border-b border-stone-100">
-          <div className="p-2 bg-pink-50 text-pink-600 rounded-lg"><KeyRound className="w-5 h-5" /></div>
+      <div className="flex flex-col gap-5 rounded-xl border border-pink-200 bg-pink-50/70 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
           <div>
-            <h2 className="text-base font-semibold text-stone-900">Đổi mật khẩu admin</h2>
-            <p className="text-xs text-stone-500">Xác nhận mật khẩu hiện tại để cập nhật mật khẩu mới.</p>
+            <h2 className="text-sm font-semibold text-stone-900">Đổi mật khẩu admin</h2>
           </div>
+          <Link href="/account/password" className="inline-flex items-center gap-2 rounded-lg border border-pink-200 bg-white px-4 py-2 text-sm font-semibold text-pink-700 transition hover:bg-pink-100">
+            <KeyRound className="h-4 w-4" />Đổi mật khẩu
+          </Link>
         </div>
-        <form onSubmit={handlePasswordChange} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-xs font-medium text-stone-700 mb-1" htmlFor="admin-current-password">Mật khẩu hiện tại *</label>
-            <input id="admin-current-password" name="currentPassword" type="password" required autoComplete="current-password" className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500" />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-stone-700 mb-1" htmlFor="admin-new-password">Mật khẩu mới *</label>
-            <input id="admin-new-password" name="newPassword" type="password" required minLength={8} autoComplete="new-password" className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500" />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-stone-700 mb-1" htmlFor="admin-confirm-password">Nhập lại mật khẩu mới *</label>
-            <input id="admin-confirm-password" name="confirmPassword" type="password" required minLength={8} autoComplete="new-password" className="w-full px-3 py-2 text-sm bg-white border border-stone-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500/20 focus:border-pink-500" />
-          </div>
-          <div className="sm:col-span-3">
-            <button type="submit" disabled={passwordSaving} className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-pink-600 rounded-lg hover:bg-pink-700 transition-colors disabled:opacity-50">
-              <KeyRound className="w-3.5 h-3.5" />
-              {passwordSaving ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}
-            </button>
-          </div>
-        </form>
-      </section>
+        <button
+          type="submit"
+          form="settings-form"
+          disabled={saving}
+          className="inline-flex shrink-0 self-end items-center gap-1.5 rounded-lg bg-pink-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-pink-700 disabled:opacity-50 sm:self-auto"
+        >
+          <Save className="h-4 w-4" />
+          {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+        </button>
+      </div>
+      </div>
 
     </div>
   );

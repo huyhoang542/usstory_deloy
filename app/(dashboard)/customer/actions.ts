@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/guard";
-import bcrypt from "bcryptjs";
 import { removeAvatar, uploadAvatar } from "@/lib/supabase-storage";
 import { isValidVietnamWard } from "@/lib/vietnam-addresses";
 import { sendVerificationEmail } from "@/lib/verify";
@@ -19,27 +18,6 @@ function value(formData: FormData, key: string) {
 function finish(message: string) {
   revalidatePath("/customer");
   redirect(`/customer?saved=${message}`);
-}
-
-export async function changePassword(formData: FormData) {
-  const session = await requireRole("customer");
-  const currentPassword = String(formData.get("currentPassword") ?? "");
-  const newPassword = String(formData.get("newPassword") ?? "");
-  const confirmPassword = String(formData.get("confirmPassword") ?? "");
-  if (newPassword.length < 8) redirect("/customer?passwordError=too-short");
-  if (newPassword !== confirmPassword) redirect("/customer?passwordError=mismatch");
-
-  const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { passwordHash: true, googleId: true } });
-  if (user?.googleId) redirect("/customer?passwordError=google");
-  if (!user?.passwordHash || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
-    redirect("/customer?passwordError=incorrect");
-  }
-  const updated = await prisma.user.updateMany({
-    where: { id: session.user.id, googleId: null, status: "active", passwordHash: user.passwordHash },
-    data: { passwordHash: await bcrypt.hash(newPassword, 10) },
-  });
-  if (updated.count !== 1) redirect("/customer?passwordError=changed");
-  finish("password-changed");
 }
 
 export async function updateProfile(formData: FormData) {

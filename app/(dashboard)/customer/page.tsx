@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import AvatarEditor from "./AvatarEditor";
 import AddressFields from "@/components/AddressFields";
 import { avatarDisplayUrl } from "@/lib/supabase-storage";
-import { addAddress, changePassword, deleteAddress, sendVerifyEmail, updateProfile } from "./actions";
+import { addAddress, deleteAddress, sendVerifyEmail, updateProfile } from "./actions";
 import EmailVerifyButton from "./EmailVerifyButton";
 
 const inputClass = "w-full rounded-xl border border-pink-mid/40 bg-white px-4 py-3 text-sm text-pink-text outline-none transition placeholder:text-pink-text/35 focus:border-pink-deep focus:ring-2 focus:ring-pink-mid/30";
@@ -15,7 +15,6 @@ const buttonClass = "rounded-xl bg-pink-deep px-5 py-3 text-sm font-semibold tex
 
 const savedMessages: Record<string, string> = {
   profile: "Thông tin cá nhân đã được lưu.",
-  "password-changed": "Mật khẩu đã được thay đổi.",
   "avatar-saved": "Ảnh đại diện đã được lưu.",
   "avatar-deleted": "Đã xóa ảnh đại diện.",
   "address-added": "Đã thêm địa chỉ giao hàng.",
@@ -23,18 +22,10 @@ const savedMessages: Record<string, string> = {
   "address-deleted": "Đã xóa địa chỉ.",
 };
 
-const passwordErrors: Record<string, string> = {
-  google: "Tài khoản này đăng nhập bằng Google và không sử dụng mật khẩu riêng.",
-  incorrect: "Mật khẩu hiện tại không đúng. Mật khẩu chưa được thay đổi.",
-  "too-short": "Mật khẩu mới cần có ít nhất 8 ký tự.",
-  mismatch: "Mật khẩu mới và phần nhập lại không khớp.",
-  changed: "Thông tin tài khoản đã thay đổi. Vui lòng đăng nhập lại.",
-};
-
 export default async function CustomerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; passwordError?: string }>;
+  searchParams: Promise<{ saved?: string }>;
 }) {
   const [session, params] = await Promise.all([auth(), searchParams]);
   if (!session?.user.id) return null;
@@ -45,8 +36,7 @@ export default async function CustomerPage({
   });
   if (!user) return null;
 
-  const passwordError = params.passwordError ? passwordErrors[params.passwordError] : undefined;
-  const savedMessage = !passwordError && params.saved ? savedMessages[params.saved] : undefined;
+  const savedMessage = params.saved ? savedMessages[params.saved] : undefined;
   const dateFormatter = new Intl.DateTimeFormat("vi-VN", { dateStyle: "long" });
 
   return (
@@ -59,10 +49,10 @@ export default async function CustomerPage({
           </form>
       </SiteHeader>
 
-      <div className="w-full px-4 py-6 sm:px-8 sm:py-8 lg:px-12">
-        <div className="mb-8">
-          <p className="text-sm font-medium text-pink-deep">Tài khoản của tôi</p>
-          <h1 className="mt-1 font-display text-3xl font-bold">Thông tin cá nhân</h1>
+      <div className="mx-auto w-full max-w-screen-2xl px-4 py-6 sm:px-8 sm:py-10 lg:px-10">
+        <div className="mb-7 sm:mb-9">
+          <p className="text-sm font-semibold tracking-wide text-pink-deep">TÀI KHOẢN CỦA TÔI</p>
+          <h1 className="mt-1 font-display text-3xl font-bold sm:text-4xl">Thông tin cá nhân</h1>
         </div>
 
         {savedMessage && (
@@ -70,14 +60,9 @@ export default async function CustomerPage({
             {savedMessage}
           </p>
         )}
-        {passwordError && (
-          <p role="alert" className="mb-6 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-            {passwordError}
-          </p>
-        )}
 
-        <section className="rounded-3xl border border-pink-mid/25 bg-white/85 p-5 shadow-sm sm:p-8">
-          <div className="grid gap-8 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <section className="rounded-3xl border border-pink-mid/25 bg-white/90 p-5 shadow-sm sm:p-8 lg:p-9">
+          <div className="grid gap-8 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] xl:gap-10">
           <div className="min-w-0">
           <div className="mb-6">
             <h2 className="text-lg font-bold">Hồ sơ tài khoản</h2>
@@ -125,11 +110,10 @@ export default async function CustomerPage({
               <p><span className="block text-xs text-pink-text/55">Ngày tạo tài khoản</span><strong>{dateFormatter.format(user.createdAt)}</strong></p>
               <p><span className="block text-xs text-pink-text/55">Đăng nhập gần nhất</span><strong>{user.lastLoginAt ? dateFormatter.format(user.lastLoginAt) : "Chưa có"}</strong></p>
             </div>
-
           </form>
           </div>
 
-        <div className="min-w-0 border-t border-pink-mid/25 pt-7 xl:mt-0 xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0">
+        <div className="min-w-0 border-t border-pink-mid/25 pt-7 xl:border-l xl:border-t-0 xl:pl-10 xl:pt-0">
           <div className="mb-6">
             <h2 className="text-lg font-bold">Địa chỉ giao hàng</h2>
           </div>
@@ -190,30 +174,17 @@ export default async function CustomerPage({
         </div>
         </div>
 
-        {!user.googleId && <details className="mt-7 border-t border-pink-mid/25 pt-6">
-          <summary className="cursor-pointer font-semibold text-pink-deep">Đổi mật khẩu</summary>
-          <form action={changePassword} className="mt-5 grid gap-4 sm:grid-cols-3">
+        <div className="mt-8 flex flex-col gap-5 rounded-2xl border border-pink-mid/20 bg-pink-light/35 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
             <div>
-              <label className={labelClass} htmlFor="currentPassword">Mật khẩu hiện tại *</label>
-              <input id="currentPassword" name="currentPassword" type="password" required autoComplete="current-password" className={inputClass} />
+              <h2 className="font-semibold text-pink-deep">Mật khẩu</h2>
+              <p className="mt-1 text-sm text-pink-text/70">Cập nhật mật khẩu đăng nhập cho tài khoản của bạn.</p>
             </div>
-            <div>
-              <label className={labelClass} htmlFor="newPassword">Mật khẩu mới *</label>
-              <input id="newPassword" name="newPassword" type="password" required minLength={8} autoComplete="new-password" className={inputClass} />
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="confirmPassword">Nhập lại mật khẩu mới *</label>
-              <input id="confirmPassword" name="confirmPassword" type="password" required minLength={8} autoComplete="new-password" className={inputClass} />
-            </div>
-            <div className="sm:col-span-3">
-              <button className={buttonClass}>Cập nhật mật khẩu</button>
-            </div>
-          </form>
-        </details>}
-
-        <div className="mt-6 flex justify-end">
-          <button form="profile-form" className={buttonClass}>Lưu thông tin</button>
+            <Link href="/account/password" className="inline-flex items-center justify-center rounded-xl border border-pink-mid/50 bg-white px-5 py-3 text-sm font-semibold text-pink-deep transition hover:bg-pink-light">Đổi mật khẩu</Link>
+          </div>
+          <button form="profile-form" className={`${buttonClass} self-end sm:self-auto`}>Lưu thông tin</button>
         </div>
+
         </section>
       </div>
     </main>

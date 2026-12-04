@@ -20,7 +20,7 @@ export default auth(async (request) => {
   }
 
   if (session.user.role === "admin") {
-    if (pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/force-signout") {
+    if (pathname === "/admin" || pathname.startsWith("/admin/") || pathname === "/account/password" || pathname === "/force-signout") {
       return NextResponse.next();
     }
     return NextResponse.redirect(new URL("/admin", request.url));
@@ -36,7 +36,7 @@ export default auth(async (request) => {
     return NextResponse.redirect(new URL("/complete-profile", request.url));
   }
   if (!session.user.isEmailVerified) {
-    return NextResponse.redirect(new URL("/force-signout", request.url));
+    return NextResponse.redirect(new URL("/verify-required", request.url));
   }
   return NextResponse.next();
 });

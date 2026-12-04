@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
 import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
+import { updateAccountPassword } from "@/lib/password-update";
 
 export async function PATCH(request: Request) {
   const session = await auth();
@@ -14,14 +13,9 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ message: "Mật khẩu mới phải có ít nhất 8 ký tự." }, { status: 400 });
   }
 
-  const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { passwordHash: true } });
-  if (!user?.passwordHash || !(await bcrypt.compare(body.currentPassword, user.passwordHash))) {
-    return NextResponse.json({ message: "Mật khẩu hiện tại không chính xác." }, { status: 400 });
+  const result = await updateAccountPassword({ userId: session.user.id, currentPassword: body.currentPassword, newPassword: body.newPassword });
+  if (!result.ok) {
+    return NextResponse.json({ message: result.message, ...(result.field ? { field: result.field } : {}) }, { status: result.status });
   }
-
-  await prisma.user.update({
-    where: { id: session.user.id },
-    data: { passwordHash: await bcrypt.hash(body.newPassword, 10) },
-  });
-  return NextResponse.json({ message: "Đã đổi mật khẩu thành công." });
+  return NextResponse.json({ message: "Đã đổi mật khẩu. Lần đăng nhập tiếp theo hãy dùng mật khẩu mới." });
 }
